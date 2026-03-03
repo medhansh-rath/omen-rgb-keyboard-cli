@@ -1,4 +1,4 @@
-# omen-rgb-cli
+# HP OMEN RGB CLI
 
 Command line tool for controlling HP OMEN RGB keyboard lighting.
 
@@ -36,6 +36,7 @@ make
 - `all <color>` - Set all zones to same color
 - `brightness <0-100>` - Set brightness
 - `animation <mode> <speed>` - Set animation (static, breathing, rainbow, wave, etc.)
+- `gradient <zones:colors>... <speed>` - Custom gradient color cycle per zone group
 - `read <option>` - Read current settings
 
 ### Presets
@@ -54,6 +55,7 @@ make
 ./omen-rgb-cli pride
 ./omen-rgb-cli usa
 ./omen-rgb-cli cyberpunk
+./omen-rgb-cli gradient 0,1,2:FF0000,00FF00,0000FF 3:800080,FFA500 5
 ```
 
 ## Requirements
