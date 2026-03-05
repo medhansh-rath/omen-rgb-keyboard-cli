@@ -51,6 +51,7 @@ namespace omen::enums
       CountryPresets,
       ThemePresets,
       Examples,
+      Gradient,
       Version,
       Unknown
   };

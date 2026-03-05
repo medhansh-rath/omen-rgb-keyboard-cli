@@ -110,7 +110,7 @@ namespace omen::rgb::commands
 
         static const std::vector<std::string> validModes = {
             "static", "breathing", "rainbow", "wave", "pulse",
-            "chase", "sparkle", "candle", "aurora", "disco"};
+            "chase", "sparkle", "candle", "aurora", "disco", "gradient"};
 
         bool validMode = false;
         for (const auto &validModeStr : validModes)
@@ -145,6 +145,112 @@ namespace omen::rgb::commands
         {
             std::cout << MSG_OK_ANIMATION(mode, speed) << "\n";
         }
+    }
+
+    inline void cmdGradient(const std::vector<std::string> &args)
+    {
+        // gradient <group1> [group2...] <speed>
+        // Minimum: gradient zones:colors speed = 3 args
+        if (args.size() < 3)
+        {
+            std::cerr << "Usage: " << CMD_GRADIENT << " <zones:colors>... <speed>\n";
+            std::cerr << "Example: " << CMD_GRADIENT << " 0,1,2:FF0000,00FF00,0000FF 3:800080,FFA500 5\n";
+            return;
+        }
+
+        // Last arg is speed
+        uint8_t speed = utils::stringToUint8(args[args.size() - 1]);
+        if (speed < 1 || speed > 10)
+        {
+            std::cerr << MSG_ERR("Speed must be between 1 and 10.") << "\n";
+            return;
+        }
+
+        // Build sysfs config string from group args
+        std::string configStr;
+        uint8_t usedZones = 0; // bitmask to check for duplicates
+
+        for (size_t i = 1; i < args.size() - 1; ++i)
+        {
+            const std::string &groupArg = args[i];
+
+            // Split on ':'
+            size_t colonPos = groupArg.find(':');
+            if (colonPos == std::string::npos || colonPos == 0 || colonPos == groupArg.size() - 1)
+            {
+                std::cerr << MSG_ERR("Invalid group format '" + groupArg + "'. Expected zones:colors (e.g. 0,1,2:FF0000,00FF00)") << "\n";
+                return;
+            }
+
+            std::string zonesStr = groupArg.substr(0, colonPos);
+            std::string colorsStr = groupArg.substr(colonPos + 1);
+
+            // Validate zones
+            std::istringstream zoneStream(zonesStr);
+            std::string zoneToken;
+            while (std::getline(zoneStream, zoneToken, ','))
+            {
+                uint8_t zone = utils::stringToUint8(zoneToken);
+                if (zone > 3)
+                {
+                    std::cerr << MSG_ERR("Zone must be 0-3, got: " + zoneToken) << "\n";
+                    return;
+                }
+                if (usedZones & (1 << zone))
+                {
+                    std::cerr << MSG_ERR("Zone " + zoneToken + " is assigned to multiple groups.") << "\n";
+                    return;
+                }
+                usedZones |= (1 << zone);
+            }
+
+            // Validate colors
+            std::istringstream colorStream(colorsStr);
+            std::string colorToken;
+            std::string validatedColors;
+            int colorCount = 0;
+            while (std::getline(colorStream, colorToken, ','))
+            {
+                std::string sanitized = utils::sanitizeHexString(colorToken);
+                utils::hexStringToRGB(sanitized); // throws on invalid
+                if (colorCount > 0) validatedColors += ",";
+                // Convert to uppercase for sysfs
+                std::string upper = sanitized;
+                std::transform(upper.begin(), upper.end(), upper.begin(), ::toupper);
+                validatedColors += upper;
+                colorCount++;
+            }
+
+            if (colorCount == 0)
+            {
+                std::cerr << MSG_ERR("No colors specified in group: " + groupArg) << "\n";
+                return;
+            }
+
+            if (!configStr.empty()) configStr += ";";
+            configStr += zonesStr + ":" + validatedColors;
+        }
+
+        // Write gradient config, then speed, then mode
+        if (!omen::fs::writeSysfs(GRADIENT_CONFIG_PATH, configStr))
+        {
+            std::cerr << MSG_ERR("Could not write gradient config.") << "\n";
+            return;
+        }
+
+        if (!omen::fs::writeSysfs(ANIMATION_SPEED_PATH, std::to_string(speed)))
+        {
+            std::cerr << MSG_ERR("Could not set animation speed.") << "\n";
+            return;
+        }
+
+        if (!omen::fs::writeSysfs(ANIMATION_MODE_PATH, "gradient"))
+        {
+            std::cerr << MSG_ERR("Could not set animation mode to gradient.") << "\n";
+            return;
+        }
+
+        std::cout << "[OK] Gradient animation started with speed " << static_cast<int>(speed) << "!\n";
     }
 
     inline void cmdRead(const std::vector<std::string> &args)
@@ -1063,6 +1169,7 @@ namespace omen::rgb::commands
             {CMD_COUNTRY_PRESETS, Command::CountryPresets},
             {CMD_THEME_PRESETS, Command::ThemePresets},
             {CMD_EXAMPLES, Command::Examples},
+            {CMD_GRADIENT, Command::Gradient},
             {CMD_VERSION, Command::Version}};
 
         auto it = cmdMap.find(cmd);
@@ -1092,6 +1199,8 @@ namespace omen::rgb::commands
              { cmdAnimation(args); }},
             {"read", [&args]()
              { cmdRead(args); }},
+            {"gradient", [&args]()
+             { cmdGradient(args); }},
             {"presets", cmdPresets},
             {"pride-presets", cmdPridePresets},
             {"country-presets", cmdCountryPresets},

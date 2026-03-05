@@ -52,13 +52,14 @@
 #define CMD_COUNTRY_PRESETS "country-presets"
 #define CMD_THEME_PRESETS "theme-presets"
 #define CMD_EXAMPLES   "examples"
+#define CMD_GRADIENT   "gradient"
 #define CMD_HELP       "help"
 #define CMD_EXIT       "exit"
 #define CMD_VERSION    "version"
 
 #define ZONES_TEXT "0, 1, 2, 3"
 
-#define ANIMATION_MODES_TEXT "static, breathing, rainbow, wave, pulse, chase, sparkle, candle, aurora, disco"
+#define ANIMATION_MODES_TEXT "static, breathing, rainbow, wave, pulse, chase, sparkle, candle, aurora, disco, gradient"
 
 #define EXAMPLE_COMMANDS_TEXT \
 PROGRAM_NAME " " CMD_ZONES " 0 FF0000\n" \
@@ -73,6 +74,7 @@ CMD_ZONES " <zone_number> <hex_color>   - Set a single zone color (" ZONES_TEXT 
 CMD_ALL " <hex_color>                   - Set all zones to the same color\n" \
 CMD_BRIGHTNESS " <0-100>                - Set keyboard brightness\n" \
 CMD_ANIMATION " <mode> <speed>          - Set animation mode and speed (" ANIMATION_MODES_TEXT ")\n" \
+CMD_GRADIENT " <zones:colors>... <speed> - Gradient color cycle (e.g. 0,1,2:FF0000,00FF00 3:0000FF 5)\n" \
 CMD_READ " <option>                     - Read current setting (brightness, animation, zone0-3, all)\n" \
 "\nPresets:\n" \
 CMD_PRESETS "                           - Browse all available flags and themes\n" \
@@ -119,3 +121,4 @@ CMD_VERSION "                           - Show the software version\n" \
 #define ANIMATION_MODE_PATH "/sys/devices/platform/omen-rgb-keyboard/rgb_zones/animation_mode"
 #define ANIMATION_SPEED_PATH "/sys/devices/platform/omen-rgb-keyboard/rgb_zones/animation_speed"
 #define ALL_ZONES_PATH "/sys/devices/platform/omen-rgb-keyboard/rgb_zones/all"
+#define GRADIENT_CONFIG_PATH "/sys/devices/platform/omen-rgb-keyboard/rgb_zones/gradient_config"
